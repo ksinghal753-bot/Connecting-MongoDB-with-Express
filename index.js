@@ -3,11 +3,13 @@ const app = express();
 const mongoose = require("mongoose");
 const path = require("path");
 const Chat = require("./models/chat.js");
+const methodOverride = require("method-override");
 
 app.use("views", path.join(__dirname, "views"));
 app.set("views engine", "ejs");
 app.use(express.static(path.join(__dirname, "public")));
 app.use(express.urlencoded({extended: true}));
+app.use(methodOverride("_method"));
 
 main()
     .then(() => {
@@ -22,7 +24,7 @@ async function main() {
 //Index Route
 app.get("/chats", async (req, res) => {
     let chats = await Chat.find();
-    console.log(chats);
+    //console.log(chats);
     //res.send("working");
     res.render("index.ejs", { chats });
 });
@@ -52,6 +54,38 @@ app.post("/chats", (req, res) => {
     .catch(err => {
         console.log(err);
     });
+    res.redirect("/chats");
+});
+
+//Edit Route
+app.get("/chats/:id/edit", async (req, res) => {
+    //getting id
+    let { id } = req.params;
+
+    //searching chat in database through id
+    let chat = await Chat.findById(id);   //findById is a asynchronous function
+
+    res.render("edit.ejs", { chat });   //edit form rendering
+});
+
+//Update Route
+app.put("/chats/:id", async (req, res) => {
+    //extracting id
+    let { id } = req.params;
+    //extracting message
+    let { msg: newMsg } = req.body;
+    //console.log(newMsg);
+
+    //Finding id
+    let updatedChat = await Chat.findByIdAndUpdate(
+        id, 
+        { msg: newMsg }, 
+        { runValidators: true, new: true }
+    );
+
+    console.log(updatedChat);
+
+    //redirecting to chats page
     res.redirect("/chats");
 });
 
